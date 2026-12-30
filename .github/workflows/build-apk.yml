@@ -1,5 +1,3 @@
-
-
 name: Build Debug APK
 
 on:
@@ -70,6 +68,22 @@ jobs:
           test -f app/src/main/assets/browser_home.html
           test -f app/src/main/assets/sw.js
           test -f app/src/main/assets/manifest.webmanifest
+
+      - name: Check XML declarations
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re
+          bad = []
+          for p in pathlib.Path("app/src/main/res").rglob("*.xml"):
+              text = p.read_text(encoding="utf-8", errors="ignore")
+              lines = text.splitlines()
+              for idx, line in enumerate(lines, start=1):
+                  if re.search(r"<\?xml", line, re.I) and idx != 1:
+                      bad.append(f"{p}:{idx}")
+          if bad:
+              print("Misplaced XML declaration:", "\n".join(bad))
+              raise SystemExit(1)
+          EOF
 
       - name: Build Debug APK
         run: |
