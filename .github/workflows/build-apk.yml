@@ -56,12 +56,18 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          set -o pipefail
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace --console=plain
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
           else
-            gradle :app:assembleDebug --no-daemon --stacktrace --console=plain
+            gradle :app:assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
           fi
+
+      - name: Print main failure summary
+        if: failure()
+        run: |
+          grep -nE "FAILURE:|> Task |Aapt2Exception|SAXParseException|error:|Unresolved reference|e: " /tmp/gradle.log | head -n 40 || true
 
       - name: Upload APK artifact
         if: always()
