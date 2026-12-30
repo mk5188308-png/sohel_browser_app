@@ -13,7 +13,7 @@ How to test:
 4. Use browser menu > Add to Home screen / Install app if the browser offers it.
 
 Admin API integration:
-- Reads GET https://sohel-vai-vip-api.sohel018jj.workers.dev/api/admin/panel-config
+- Reads GET https://sohel-vai-unified-api.mk5188308.workers.dev/api/admin/panel-config
 - Existing fields used: panelName, subTitle, tgText, tgUrl, urlDkwin, urlBdwin18, urlBdwinOne, urlHgzy, emblemUrl.
 - New browser-specific fields are supported by the page but the supplied Admin Panel does not yet expose editors for them. We will add those controls when updating the Admin Panel: browserTitle, browserLogoUrl, welcomeTitle, welcomeSubtitle, welcomeText, telegramTitle, telegramText, telegramButtons (5), platformButtons (3), popupButtons (10), benefitsTitle, benefitsText, joinTitle, joinText, memberCount, memberLabel, memberSub, aboutTitle, aboutText, footerBrand, footerSubtitle, copyright, footerNote.
 
