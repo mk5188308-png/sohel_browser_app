@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SohelVaiVipBrowser"
+rootProject.name = "sohel_browser_app"
 include(":app")
