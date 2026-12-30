@@ -84,9 +84,9 @@ jobs:
           set -o pipefail
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
+            ./gradlew :app:assembleDebug --no-daemon --warning-mode summary --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
           else
-            gradle :app:assembleDebug --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
+            gradle :app:assembleDebug --no-daemon --warning-mode summary --stacktrace --console=plain 2>&1 | tee /tmp/gradle.log
           fi
           status=${PIPESTATUS[0]}
           if [ $status -ne 0 ]; then
