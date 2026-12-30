@@ -1,6 +1,15 @@
-
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="BrowserTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#00E5A8</item>
+        <item name="android:colorPrimary">#080B1B</item>
+        <item name="android:colorPrimaryDark">#070A18</item>
+        <item name="android:statusBarColor">#07111F</item>
+        <item name="android:navigationBarColor">#07111F</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#070A18</item>
+    </style>
+
     <style name="BrowserTool">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
