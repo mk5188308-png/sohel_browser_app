@@ -3,11 +3,15 @@ name: Build Debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,43 +22,53 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle cache
+      # AGP 8.5.2 is compatible with Gradle 8.7.
+      # This installs Gradle directly, so gradlew is not required.
+      - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
 
-      - name: Verify project structure & web assets
+      - name: Verify Android project
+        shell: bash
         run: |
           set -e
+          echo "Root project:"
           ls -la
-          ls -la app || true
-          test -f settings.gradle.kts && test -f app/build.gradle.kts
+          echo "App project:"
+          ls -la app
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
+          echo "Gradle version:"
+          gradle --version
 
-          python3 - <<'EOF'
-          import pathlib, xml.etree.ElementTree as ET
-          for p in pathlib.Path("app/src/main").rglob("*.xml"):
-              ET.parse(p)
-          for req in [
-              "app/src/main/assets/browser_home.html",
-              "app/src/main/assets/sw.js",
-              "app/src/main/assets/manifest.webmanifest",
-          ]:
-              if not pathlib.Path(req).exists():
-                  print(f"WARNING: missing optional/expected asset: {req}")
-          print("XML check passed")
-          EOF
-
-      - name: Generate launcher icons from remote logo
+      # Generate all icon resources referenced by the Manifest.
+      # If the remote logo is unavailable, create a simple fallback icon
+      # so the build does not fail only because of a temporary image host issue.
+      - name: Generate launcher icons
         shell: bash
         run: |
           set -e
           sudo apt-get update -qq
-          sudo apt-get install -y -qq imagemagick
+          sudo apt-get install -y -qq imagemagick curl
 
           LOGO_URL="https://i.ibb.co.com/ksMF6DH3/IMG-20261226-130832-047.jpg"
-          if ! curl -fsSL "$LOGO_URL" -o /tmp/logo_raw.jpg; then
-            echo "Logo download failed, skipping icon regeneration."
-            exit 0
+          if ! curl -fL --retry 3 "$LOGO_URL" -o /tmp/logo_raw.jpg; then
+            echo "WARNING: Remote logo download failed; generating fallback icon."
+            convert -size 512x512 xc:"#07111F" \
+              -fill "#00E5A8" -draw "circle 256,256 256,70" \
+              -fill "#07111F" -font DejaVu-Sans-Bold -pointsize 110 \
+              -gravity center -annotate +0+0 "SV" \
+              /tmp/logo_raw.png
           fi
 
+          if [ ! -f /tmp/logo_raw.jpg ]; then
+            mv /tmp/logo_raw.png /tmp/logo_raw.jpg
+          fi
+
+          RES_DIR="app/src/main/res"
           declare -A SIZES=(
             ["mipmap-mdpi"]=48
             ["mipmap-hdpi"]=72
@@ -63,37 +77,56 @@ jobs:
             ["mipmap-xxxhdpi"]=192
           )
 
-          RES_DIR="app/src/main/res"
           for folder in "${!SIZES[@]}"; do
             px="${SIZES[$folder]}"
             out_dir="$RES_DIR/$folder"
             mkdir -p "$out_dir"
 
-            rm -f "$out_dir/ic_launcher.webp" "$out_dir/ic_launcher_round.webp"
+            convert /tmp/logo_raw.jpg \
+              -resize "${px}x${px}^" \
+              -gravity center \
+              -extent "${px}x${px}" \
+              "$out_dir/ic_launcher.png" 2>/dev/null || \
+            convert /tmp/logo_raw.png \
+              -resize "${px}x${px}^" \
+              -gravity center \
+              -extent "${px}x${px}" \
+              "$out_dir/ic_launcher.png"
 
-            convert /tmp/logo_raw.jpg -gravity center -crop 1:1 +repage -resize "${px}x${px}!" "$out_dir/ic_launcher.png"
             cp "$out_dir/ic_launcher.png" "$out_dir/ic_launcher_round.png"
           done
 
+          echo "Launcher icon resources generated."
+
       - name: Build Debug APK
+        shell: bash
         run: |
           set -o pipefail
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace --warning-mode summary --console=plain 2>&1 | tee /tmp/gradle.log
-          else
-            gradle :app:assembleDebug --no-daemon --stacktrace --warning-mode summary --console=plain 2>&1 | tee /tmp/gradle.log
+          gradle :app:assembleDebug \
+            --no-daemon \
+            --stacktrace \
+            --warning-mode all \
+            --console=plain \
+            2>&1 | tee /tmp/gradle.log
+
+      - name: Print failure summary
+        if: failure()
+        shell: bash
+        run: |
+          echo "========== BUILD FAILURE =========="
+          if [ -f /tmp/gradle.log ]; then
+            grep -n -A 8 -B 3 -E \
+              "FAILURE:|What went wrong:|Execution failed for task|Caused by:|Could not resolve|AAPT2Exception|error:|Unresolved reference|e: |BUILD FAILED" \
+              /tmp/gradle.log | head -n 150 || true
+            echo "========== LAST 100 LINES =========="
+            tail -n 100 /tmp/gradle.log
           fi
 
-      - name: Print main failure summary
-        if: failure()
-        run: |
-          grep -nE "FAILURE:|> Task |Aapt2Exception|SAXParseException|error:|Unresolved reference|e: " /tmp/gradle.log | head -n 40 || true
-
-      - name: Upload APK artifact
+      - name: Upload Debug APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: sohel-browser-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: ignore
+          if-no-files-found: error
+          retention-days: 7
