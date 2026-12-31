@@ -1,12 +1,10 @@
-# Build and test checklist
+# Build and test
 
-- [ ] Deploy updated Worker and verify `/health` reports version 2.0.0.
-- [ ] Confirm D1 binding `DB` and `ADMIN_SETUP_KEY` secret are configured.
-- [ ] Create first admin at `/setup`.
-- [ ] Confirm Admin Panel login, VIP user creation/list/status, and config save.
-- [ ] Save the full User Panel JS through UserScript Upload.
-- [ ] Confirm public `GET /api/admin/panel-config` does not contain `vipPasscode`.
-- [ ] Confirm `POST /v1/panel/bootstrap` for each allowed host returns `allowed: true` and non-empty `bootstrapJs`.
-- [ ] Confirm a non-allowlisted host returns 403.
-- [ ] Build and install on a real Android device; verify browser back/reload/address entry and script panel.
-- [ ] Test each site, iframe behavior, login, panel UI, and config refresh before distributing.
+1. Set the real Netlify Admin Panel URL in `MainActivity.java` (`ADMIN_URL`).
+2. Confirm Cloudflare Worker deployment and D1 binding `DB`.
+3. Push changes to `main`; GitHub Actions runs `assembleDebug`.
+4. Download `SOHEL-VAI-BROWSER-APK` from the successful workflow run.
+5. Install and test home, Netlify Admin, supported websites, panel bootstrap, navigation, and reload.
+6. Test Admin Panel save/update and confirm the browser receives the latest User Panel script.
+
+This project does not include the Admin Panel HTML, User Panel JS, or Worker source.
