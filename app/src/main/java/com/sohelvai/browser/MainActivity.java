@@ -21,6 +21,8 @@ import java.util.Set;
 
 public class MainActivity extends Activity {
   private static final String API="https://sohel-vai-unified-api.mk5188308.workers.dev";
+  // Replace this with your real Netlify Admin Panel URL before building the APK.
+  private static final String ADMIN_URL="https://REPLACE-WITH-YOUR-NETLIFY-SITE.netlify.app/";
   private static final Set<String> ALLOWED=new HashSet<>(Arrays.asList("dkwin9.com","18bdwin24.com","bdwin24.one","www.hgzy36.com"));
   private WebView web; private EditText address; private TextView status; private LinearLayout root; private boolean adminPage=false;
 
@@ -39,18 +41,31 @@ public class MainActivity extends Activity {
     WebView.setWebContentsDebuggingEnabled(false);
     web.setWebViewClient(new WebViewClient(){
       @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req){Uri u=req.getUrl(); String scheme=u.getScheme()==null?"":u.getScheme(); if(scheme.equals("http")||scheme.equals("https")){ if(scheme.equals("http")){view.loadUrl("https://"+u.getHost()+u.getPath());return true;} return false;} try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){} return true; }
-      @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){address.setText(url);status.setText("Loading • "+url);adminPage=url.startsWith("file:///android_asset/admin.html");}
+      @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){address.setText(url);status.setText("Loading • "+url);adminPage=isAdminUrl(url);}
       @Override public void onPageFinished(WebView v,String url){address.setText(url);status.setText("Ready • Script checks supported sites automatically"); if(!adminPage) bootstrap(url);}
     });
     root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
     LinearLayout nav=new LinearLayout(this); nav.setBackgroundColor(Color.rgb(13,24,46));
     TextView home=button("⌂ Home"); home.setOnClickListener(v->showHome()); nav.addView(home,new LinearLayout.LayoutParams(0,dp(46),1));
-    TextView admin=button("⚙ Admin"); admin.setOnClickListener(v->{adminPage=true;web.loadUrl("file:///android_asset/admin.html");}); nav.addView(admin,new LinearLayout.LayoutParams(0,dp(46),1));
-    TextView tabs=button("▢ Tabs"); tabs.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("SOHEL VAI BROWSER").setItems(new String[]{"New Home","Admin Panel","Reload page"},(d,w)->{if(w==0)showHome();else if(w==1){adminPage=true;web.loadUrl("file:///android_asset/admin.html");}else web.reload();}).show()); nav.addView(tabs,new LinearLayout.LayoutParams(0,dp(46),1));
+    TextView admin=button("⚙ Admin"); admin.setOnClickListener(v->openAdmin()); nav.addView(admin,new LinearLayout.LayoutParams(0,dp(46),1));
+    TextView tabs=button("▢ Tabs"); tabs.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("SOHEL VAI BROWSER").setItems(new String[]{"New Home","Admin Panel","Reload page"},(d,w)->{if(w==0)showHome();else if(w==1){openAdmin();}else web.reload();}).show()); nav.addView(tabs,new LinearLayout.LayoutParams(0,dp(46),1));
     root.addView(nav); setContentView(root);
   }
+  private boolean isAdminUrl(String url){
+    try { return Uri.parse(url).getHost()!=null && Uri.parse(url).getHost().equalsIgnoreCase(Uri.parse(ADMIN_URL).getHost()); }
+    catch(Exception e){ return false; }
+  }
+  private void openAdmin(){
+    if(ADMIN_URL.contains("REPLACE-WITH-YOUR-NETLIFY-SITE")){
+      new AlertDialog.Builder(this).setTitle("Admin URL not set")
+        .setMessage("MainActivity.java-তে ADMIN_URL-এর জায়গায় তোমার Netlify Admin Panel URL বসিয়ে আবার APK Build করো।")
+        .setPositiveButton("OK",null).show();
+      return;
+    }
+    adminPage=true; web.loadUrl(ADMIN_URL);
+  }
   private void showHome(){adminPage=false;web.loadDataWithBaseURL("https://sohelvai.local/",homeHtml(),"text/html","UTF-8",null);address.setText("SOHEL VAI BROWSER");status.setText("Home • Secure browsing");}
-  private String homeHtml(){return "<!doctype html><html><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{margin:0;background:#07101f;color:#f4f8ff;font:16px Arial;padding:26px}h1{color:#4edcff}p{color:#a8bad0}.tile{display:block;background:#132743;border:1px solid #23517a;border-radius:15px;padding:17px;margin:12px 0;color:white;text-decoration:none}.small{font-size:12px;color:#9fb3ce}</style><h1>SOHEL VAI BROWSER</h1><p>Fast • Secure • Panel-enabled browser</p><a class='tile' href='https://dkwin9.com/'>DK-WIN <span class='small'>Open supported site</span></a><a class='tile' href='https://18bdwin24.com/'>BD-WIN24</a><a class='tile' href='https://www.hgzy36.com/'>HGZY</a><a class='tile' href='https://bdwin24.one/'>BD-WIN24 One</a><a class='tile' href='file:///android_asset/admin.html'>⚙ Open Admin Panel</a><p class='small'>User Panel is injected only on the supported HTTPS host list configured in the app.</p></html>";}
+  private String homeHtml(){return "<!doctype html><html><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{margin:0;background:#07101f;color:#f4f8ff;font:16px Arial;padding:24px;text-align:center}h1{color:#4edcff}.logo{width:150px;height:150px;object-fit:contain;margin:8px auto 16px;filter:drop-shadow(0 0 14px #087bff)}p{color:#a8bad0}.tile{display:block;text-align:left;background:#132743;border:1px solid #23517a;border-radius:15px;padding:17px;margin:12px 0;color:white;text-decoration:none}.small{font-size:12px;color:#9fb3ce}</style><img class='logo' src='file:///android_asset/browser-logo.png' alt='SOHEL VAI BROWSER logo'><h1>SOHEL VAI BROWSER</h1><p>Fast • Secure • Panel-enabled browser</p><a class='tile' href='https://dkwin9.com/'>DK-WIN <span class='small'>Open supported site</span></a><a class='tile' href='https://18bdwin24.com/'>BD-WIN24</a><a class='tile' href='https://www.hgzy36.com/'>HGZY</a><a class='tile' href='https://bdwin24.one/'>BD-WIN24 One</a><a class='tile' href='"+ADMIN_URL+"'>⚙ Open Admin Panel</a><p class='small'>User Panel is fetched from the Cloudflare Worker only on supported HTTPS hosts.</p></html>";}
   private void navigate(String raw){String u=raw.trim();if(u.isEmpty())return;if(!u.matches("(?i)^https?://.*")){if(u.contains(".")&&!u.contains(" "))u="https://"+u;else u="https://www.google.com/search?q="+Uri.encode(u);}adminPage=false;web.loadUrl(u);}
   private void bootstrap(String url){
     Uri u=Uri.parse(url); String host=u.getHost(); if(host==null||!ALLOWED.contains(host.toLowerCase()))return; if(!"https".equalsIgnoreCase(u.getScheme()))return;
